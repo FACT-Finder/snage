@@ -131,6 +131,29 @@ describe('parser', () => {
             ])
         );
     });
+    test('precedence', () => {
+        expect(parser('booleanName = true and enumName = abc or numberName = 3')).toEqual(
+            right([
+                [{field: 'booleanName', op: '=', value: true}, 'and', {field: 'enumName', op: '=', value: 'abc'}],
+                'or',
+                {field: 'numberName', op: '=', value: 3},
+            ])
+        );
+        expect(parser('numberName = 3 or booleanName = true and enumName = abc')).toEqual(
+            right([
+                {field: 'numberName', op: '=', value: 3},
+                'or',
+                [{field: 'booleanName', op: '=', value: true}, 'and', {field: 'enumName', op: '=', value: 'abc'}],
+            ])
+        );
+        expect(parser('numberName = 1 and numberName = 2 or numberName = 3 and numberName = 4')).toEqual(
+            right([
+                [{field: 'numberName', op: '=', value: 1}, 'and', {field: 'numberName', op: '=', value: 2}],
+                'or',
+                [{field: 'numberName', op: '=', value: 3}, 'and', {field: 'numberName', op: '=', value: 4}],
+            ])
+        );
+    });
     test('braces', () => {
         expect(parser('booleanName = true or (booleanName = false and stringName = abcde)')).toEqual(
             right([
