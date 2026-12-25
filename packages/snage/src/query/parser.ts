@@ -64,6 +64,9 @@ const oneOfWords = (words: string[]): Parser<string> =>
         return failure(i, words.map((w) => `'${w}'`) as any);
     });
 
+const chain = (expressions: Expression[], op: 'or' | 'and'): Expression =>
+    expressions.reduceRight((right, left) => [left, op, right]);
+
 export const createParser = (fields: ParserField[]): ((q: string) => Either<ParseError, Expression>) => {
     const rules: any = {};
     const addField = (field: ParserField): void => {
@@ -147,15 +150,13 @@ export const createParser = (fields: ParserField[]): ((q: string) => Either<Pars
                 .desc('number'),
 
         singleExpression: (r) => P.alt(...Object.keys(rules).map((key) => r[key])),
-        orOrAnd: (r) => P.alt(r.or, r.and).thru((x) => whitespace.then(x)),
-        orAndExpression: (r) =>
-            P.seq(
-                P.alt(r.braceExpression, r.singleExpression),
-                r.orOrAnd,
-                P.alt(r.braceExpression, r.orAndExpression, r.singleExpression)
+        orExpression: (r) => P.sepBy1(r.andExpression, whitespace.then(r.or)).map((es) => chain(es, 'or')),
+        andExpression: (r) =>
+            P.sepBy1(P.alt(r.braceExpression, r.singleExpression), whitespace.then(r.and)).map((es) =>
+                chain(es, 'and')
             ),
         braceExpression: (r) => P.seqMap(r.lbrace, P.alt(r.expression), r.rbrace, (_1, e) => e),
-        expression: (r) => P.alt(r.orAndExpression, r.braceExpression, r.singleExpression),
+        expression: (r) => r.orExpression,
     }).expression;
     return (s) => {
         if (s.trim() === '') {

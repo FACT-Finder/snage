@@ -47,11 +47,14 @@ export const createSimpleExpression = (e: SingleExpression, fields: MatcherField
     }
     if (conf.list) {
         return (note) => {
-            const noteValues = valueByName(field, note);
-            if (!noteValues) {
-                return false;
+            const noteValues = (valueByName(field, note) ?? []) as unknown[];
+            if (op === StatusOP) {
+                return checkValue(noteValues.length > 0 ? noteValues : undefined, value, conf.type, op);
             }
-            return (noteValues as unknown[]).some((noteValue) => checkValue(noteValue, value, conf.type, op));
+            if (op === '!=') {
+                return !noteValues.some((noteValue) => checkValue(noteValue, value, conf.type, '='));
+            }
+            return noteValues.some((noteValue) => checkValue(noteValue, value, conf.type, op));
         };
     }
     return (note) => checkValue(valueByName(field, note), value, conf.type, op);
@@ -113,6 +116,9 @@ export const checkValue = (noteValue: any, queryValue: any, type: FieldType, ope
 
 const compare = (noteValue: any, queryValue: any, type: FieldType, operator: CompareOperator): boolean => {
     if (type === 'semver') {
+        if (operator === '!=') {
+            return !semver.satisfies(noteValue, `=${queryValue}`);
+        }
         return semver.satisfies(noteValue, `${operator}${queryValue}`);
     }
     if (type === 'ffversion') {
