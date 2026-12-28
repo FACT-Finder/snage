@@ -42,7 +42,7 @@
     "io-ts": "2.2.22",
     "parsimmon": "1.18.1",
     "prom-client": "15.1.3",
-    "semver": "7.8.5",
+    "semver": "7.8.6",
     "string-similarity": "4.0.4",
     "winston": "3.19.0",
     "yaml": "2.8.3",
